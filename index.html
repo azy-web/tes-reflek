@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F1 Reaction Test</title>
+
+<style>
+body {
+    margin: 0;
+    height: 100vh;
+    background: black;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: Arial, sans-serif;
+}
+
+#container {
+    text-align: center;
+}
+
+#lights {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.light {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: #330000;
+    border: 2px solid #444;
+}
+
+.red {
+    background: red;
+}
+
+.green {
+    background: lime;
+}
+
+#text {
+    font-size: 22px;
+    margin-top: 10px;
+}
+
+#best {
+    margin-top: 10px;
+    font-size: 16px;
+    color: #aaa;
+}
+
+button {
+    margin-top: 20px;
+    padding: 10px 30px;
+    font-size: 16px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div id="container">
+    <div id="lights" onclick="tapReaction()">
+        <div class="light"></div>
+        <div class="light"></div>
+        <div class="light"></div>
+        <div class="light"></div>
+        <div class="light"></div>
+    </div>
+
+    <div id="text">Tekan START</div>
+    <div id="best">Best Time: -- ms</div>
+    <button onclick="start()">START</button>
+</div>
+
+<script>
+const lights = document.querySelectorAll(".light");
+const text = document.getElementById("text");
+const bestText = document.getElementById("best");
+
+let current = 0;
+let ready = false;
+let startTime = 0;
+let started = false;
+
+let bestTime = localStorage.getItem("bestTime");
+bestText.innerText = `Best Time: ${bestTime} ms (${(bestTime/1000).toFixed(3)} md)`;
+
+// 🔊 SOUND FUNCTION
+function beep(freq, duration) {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    setTimeout(() => {
+        osc.stop();
+        ctx.close();
+    }, duration);
+}
+
+function start() {
+    reset();
+    started = true;
+    text.innerText = "Bersiap...";
+    let interval = setInterval(() => {
+        if (current < lights.length) {
+            lights[current].classList.add("red");
+            beep(600, 120);
+            current++;
+        } else {
+            clearInterval(interval);
+            setTimeout(goGreen, Math.random() * 2000 + 700);
+        }
+    }, 800);
+}
+
+function goGreen() {
+    lights.forEach(l => l.classList.remove("red"));
+    lights.forEach(l => l.classList.add("green"));
+    beep(900, 300);
+    ready = true;
+    startTime = Date.now();
+    text.innerText = "TAP SEKARANG!";
+}
+
+// 🖱️ TAP HANDLER
+function tapReaction() {
+    if (!started) return;
+
+    // ❌ PENALTY
+    if (!ready) {
+        text.innerText = "❌ PENALTY! Terlalu cepat!";
+        beep(200, 300);
+        started = false;
+        return;
+    }
+
+    // ✅ SUCCESS
+    let reaction = Date.now() - startTime;
+let md = (reaction / 1000).toFixed(3);
+
+text.innerText = `Refleks kamu: ${reaction} ms (${md} md)`;
+    ready = false;
+    started = false;
+
+    if (!bestTime || reaction < bestTime) {
+        bestTime = reaction;
+        localStorage.setItem("bestTime", bestTime);
+        bestText.innerText = "Best Time: " + bestTime + " ms";
+    }
+
+
+};
+
+function reset() {
+    current = 0;
+    ready = false;
+    lights.forEach(l => {
+        l.classList.remove("red");
+        l.classList.remove("green");
+    });
+}
+</script>
+
+</body>
+</html>
